@@ -213,6 +213,9 @@ class WikiTestCase(unittest.TestCase):
     def tearDown(self):
         self.tmp.cleanup()
 
+    def assert_suspect_count(self, stdout: str, expected: int):
+        self.assertRegex(stdout, rf"(?m)^## Summary\n{expected} fidelity suspect\(s\),")
+
 
 class FidelityCheckTest(WikiTestCase):
     def setUp(self):
@@ -222,6 +225,7 @@ class FidelityCheckTest(WikiTestCase):
     def test_flags_value_absent_from_raw(self):
         result = run_checker(self.root)
         self.assertIn("3,020", result.stdout)
+        self.assert_suspect_count(result.stdout, 1)
 
     def test_passes_values_and_quotes_present_in_raw(self):
         result = run_checker(self.root)
@@ -255,6 +259,7 @@ class BoundaryMatchingTest(WikiTestCase):
         self.assertIn("42K", result.stdout)
         self.assertIn("5.5%", result.stdout)
         self.assertIn("3,020", result.stdout)
+        self.assert_suspect_count(result.stdout, 3)
 
 
 class DateBoundaryTest(WikiTestCase):
@@ -370,7 +375,7 @@ class SentenceFinalTest(WikiTestCase):
         (self.root / "raw" / "t" / "src.md").unlink()
         (self.root / "raw" / "t" / "numbers.md").write_text(SENTENCE_FINAL_RAW)
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
 
 class StatusBlockTest(WikiTestCase):
@@ -450,6 +455,8 @@ class DedupTest(WikiTestCase):
         (self.root / "wiki" / "ai-research" / "dedup.md").write_text(DEDUP_ARTICLE)
         result = run_checker(self.root)
         self.assertEqual(result.stdout.count("- 88,123"), 1)
+        # One miss in ghostty.md and one distinct miss in dedup.md.
+        self.assert_suspect_count(result.stdout, 2)
 
 
 class ExplicitArgsTest(WikiTestCase):
@@ -468,7 +475,7 @@ class TokenizerClosedFormTest(WikiTestCase):
         )
         plain_wiki(self.root, "a.md", article, raw=raw, raw_name="plain.md")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
     def test_version_number_absent_flagged_as_whole(self):
         article = PLAIN_ARTICLE.replace(
@@ -487,7 +494,7 @@ class TokenizerClosedFormTest(WikiTestCase):
         )
         plain_wiki(self.root, "a.md", article, raw_name="plain.md")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
 
 class RawLinksHeaderScopeTest(WikiTestCase):
@@ -623,7 +630,7 @@ class BlockquoteQuoteTest(WikiTestCase):
         )
         plain_wiki(self.root, "a.md", article, raw=raw, raw_name="plain.md")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
     def test_fabricated_blockquote_quote_is_flagged(self):
         article = PLAIN_ARTICLE.replace(
@@ -680,7 +687,7 @@ class SpacedSuffixTest(WikiTestCase):
         )
         plain_wiki(self.root, "a.md", article, raw=raw, raw_name="plain.md")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
     def test_same_spaced_suffix_in_article_and_raw_passes(self):
         raw = PLAIN_RAW.replace("No numeric facts here at all.", "Uptime hit 99.9 % last week.")
@@ -690,7 +697,7 @@ class SpacedSuffixTest(WikiTestCase):
         )
         plain_wiki(self.root, "a.md", article, raw=raw, raw_name="plain.md")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
 
     def test_suffix_does_not_match_prefix_of_word(self):
         raw = PLAIN_RAW.replace("No numeric facts here at all.", "The package weighs 42Kg.")
@@ -727,7 +734,7 @@ class ExamplesSmokeTest(WikiTestCase):
         (self.root / "wiki" / "index.md").write_text("# Knowledge Base Index\n")
         (self.root / "wiki" / "log.md").write_text("# Wiki Log\n")
         result = run_checker(self.root)
-        self.assertIn("0 fidelity suspect(s)", result.stdout)
+        self.assert_suspect_count(result.stdout, 0)
         self.assertIn("0 evidence error(s)", result.stdout)
 
 
