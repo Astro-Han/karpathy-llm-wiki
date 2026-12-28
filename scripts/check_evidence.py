@@ -33,6 +33,8 @@ articles except index.md and log.md are checked. Article paths may be
 absolute or relative to the project root.
 """
 
+from __future__ import annotations
+
 import re
 import sys
 from dataclasses import dataclass
